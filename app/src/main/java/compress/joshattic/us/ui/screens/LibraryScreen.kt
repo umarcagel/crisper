@@ -56,6 +56,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -258,28 +259,40 @@ fun LibraryScreen(
     }
 
     // Record with the phone's own camera app, then bring the video straight back here
-    var pendingRecording by remember { mutableStateOf<Pair<java.io.File, Uri>?>(null) }
+    var pendingRecordingPath by rememberSaveable { mutableStateOf<String?>(null) }
     val recordLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CaptureVideo()
     ) { saved ->
-        val rec = pendingRecording
-        pendingRecording = null
-        if (saved && rec != null && rec.first.exists() && rec.first.length() > 0L) {
-            onVideoSelected(rec.second)
+        val path = pendingRecordingPath
+        pendingRecordingPath = null
+        if (saved && path != null) {
+            val file = java.io.File(path)
+            if (file.exists() && file.length() > 0L) {
+                try {
+                    onVideoSelected(
+                        androidx.core.content.FileProvider.getUriForFile(
+                            context, context.packageName + ".provider", file
+                        )
+                    )
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
         }
     }
     val startRecording: () -> Unit = {
         try {
             val dir = java.io.File(context.cacheDir, "recordings").apply { mkdirs() }
+            dir.listFiles()?.forEach { it.delete() }
             val file = java.io.File(dir, "Recording_${System.currentTimeMillis()}.mp4")
             val uri = androidx.core.content.FileProvider.getUriForFile(
                 context, context.packageName + ".provider", file
             )
-            pendingRecording = file to uri
+            pendingRecordingPath = file.absolutePath
             recordLauncher.launch(uri)
         } catch (e: Exception) {
             e.printStackTrace()
-            android.widget.Toast.makeText(context, "No camera app found", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, "Could not open the camera", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 

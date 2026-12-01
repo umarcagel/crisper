@@ -493,7 +493,7 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
                     originalFps = fps,
                     originalVideoMime = videoMime,
                     durationMs = duration,
-                    trimStartMs = 0L, cropRatio = 0f, rotationDegrees = 0, flipHorizontal = false, grayscale = false,
+                    trimStartMs = 0L, cropRatio = 0f, audioExtractMessage = null, rotationDegrees = 0, flipHorizontal = false, grayscale = false,
                     trimLengthMs = 0L,
                     originalName = originalName,
                     targetSizeMb = defaultTargetMb,
@@ -1599,7 +1599,7 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update { it.copy(deleteOriginalError = null) }
     }
     
-    private var previewBackup: Pair<Long, Long>? = null
+    private var previewBackup: Triple<Long, Long, Float>? = null
 
     private fun CompressorUiState.withPreviewRestored(): CompressorUiState {
         if (!previewMode) return this
@@ -1608,7 +1608,8 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
         return copy(
             previewMode = false,
             trimStartMs = backup?.first ?: trimStartMs,
-            trimLengthMs = backup?.second ?: trimLengthMs
+            trimLengthMs = backup?.second ?: trimLengthMs,
+            targetSizeMb = backup?.third ?: targetSizeMb
         )
     }
 
@@ -1620,7 +1621,7 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
     fun previewCompress(context: Context) {
         val st = _uiState.value
         if (st.selectedUri == null || st.isCompressing) return
-        previewBackup = st.trimStartMs to st.trimLengthMs
+        previewBackup = Triple(st.trimStartMs, st.trimLengthMs, st.targetSizeMb)
         val eff = st.effectiveDurationMs
         _uiState.update {
             if (eff > 12_000L) {
@@ -1628,7 +1629,9 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
                     previewMode = true,
                     previewUri = null,
                     trimStartMs = st.trimStartMs + (eff - 10_000L) / 2,
-                    trimLengthMs = 10_000L
+                    trimLengthMs = 10_000L,
+                    // bitrate is derived from size / duration, so shrink the size to keep the same bitrate
+                    targetSizeMb = st.targetSizeMb * (10_000f / eff)
                 )
             } else {
                 it.copy(previewMode = true, previewUri = null)
@@ -1681,7 +1684,7 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
                 originalFps = 30f,
                 originalVideoMime = null,
                 durationMs = 0L,
-                trimStartMs = 0L, cropRatio = 0f, rotationDegrees = 0, flipHorizontal = false, grayscale = false,
+                trimStartMs = 0L, cropRatio = 0f, audioExtractMessage = null, rotationDegrees = 0, flipHorizontal = false, grayscale = false,
                 trimLengthMs = 0L,
                 originalName = null,
                 isCompressing = false,
