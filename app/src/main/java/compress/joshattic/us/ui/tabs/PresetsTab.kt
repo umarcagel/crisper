@@ -124,6 +124,15 @@ fun PresetsTab(state: CompressorUiState, viewModel: CompressorViewModel) {
             modifier = Modifier.padding(top = 6.dp, bottom = 20.dp)
         )
 
+        if (state.qualityNote != 0) {
+            Text(
+                stringResource(if (state.qualityNote == 2) R.string.quality_note_tight else R.string.quality_note_compressed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+        }
+
         Text(
             stringResource(R.string.adjust_title),
             style = MaterialTheme.typography.titleMedium,

@@ -128,6 +128,27 @@ data class CompressorUiState(
             return if (trimLengthMs > 0L) minOf(trimLengthMs, available) else available
         }
 
+    /**
+     * 0 = fine, 1 = the source is already heavily compressed, 2 = the chosen size is too small
+     * to keep the picture clean at this resolution.
+     */
+    val qualityNote: Int
+        get() {
+            if (originalWidth <= 0 || originalHeight <= 0 || effectiveDurationMs <= 0L) return 0
+            val h = if (targetResolutionHeight > 0) targetResolutionHeight else originalHeight
+            val w = h.toDouble() * originalWidth / originalHeight
+            val fps = (if (targetFps > 0) targetFps.toFloat() else originalFps).toDouble().coerceAtLeast(1.0)
+            val targetBpp = targetBitrate / (w * h * fps)
+            val tightLimit = if (videoCodec == MimeTypes.VIDEO_H265) 0.05 else 0.07
+            if (targetBpp < tightLimit) return 2
+            val srcFps = originalFps.toDouble().coerceAtLeast(1.0)
+            if (originalBitrate > 0) {
+                val srcBpp = originalBitrate / (originalWidth.toDouble() * originalHeight * srcFps)
+                if (srcBpp < 0.10 && targetBpp < srcBpp * 0.85) return 1
+            }
+            return 0
+        }
+
     val targetSizeWarning: Boolean
         get() {
             val cushionRatio = if (extraSizeCushion) (0.88f / 0.96f) else 1.0f

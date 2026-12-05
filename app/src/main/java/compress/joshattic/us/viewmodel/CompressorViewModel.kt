@@ -880,7 +880,7 @@ class CompressorViewModel(application: Application) : AndroidViewModel(applicati
         return try {
             val obj = JSONObject(str)
             DefaultVideoConfig(
-                defaultVideoCodec = obj.optString("defaultVideoCodec", MimeTypes.VIDEO_H265),
+                defaultVideoCodec = obj.optString("defaultVideoCodec", MimeTypes.VIDEO_H264),
                 defaultTargetResolutionHeight = obj.optInt("defaultTargetResolutionHeight", 0),
                 defaultTargetFps = obj.optInt("defaultTargetFps", 0),
                 defaultSizeRatio = obj.optDouble("defaultSizeRatio", 0.7).toFloat()

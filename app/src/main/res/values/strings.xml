@@ -354,4 +354,6 @@
     <string name="adjust_rotate">Rotate</string>
     <string name="adjust_flip">Flip</string>
     <string name="adjust_gray">Black and white</string>
+    <string name="quality_note_compressed">This video is already compressed. Making it much smaller will hurt the quality. Try Smart Quality or a bigger size.</string>
+    <string name="quality_note_tight">This size is too small for this video, so the picture will look blocky. Choose a bigger size or Smart Quality.</string>
 </resources>
